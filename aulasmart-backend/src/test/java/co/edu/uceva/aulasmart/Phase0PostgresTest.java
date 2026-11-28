@@ -99,8 +99,20 @@ class Phase0PostgresTest {
     }
 
     @Test
+    @org.springframework.transaction.annotation.Transactional
+    void conservaElDetalleCompletoDeEventosSiga() {
+        String detalle = "Descripción del evento académico ".repeat(20);
+        String guardado = jdbc.queryForObject("""
+                INSERT INTO horario_academico (id_aula, fecha_inicio, fecha_fin, fuente, detalles)
+                VALUES (-100, now(), now() + interval '1 hour', 'SIGA', ?)
+                RETURNING detalles
+                """, String.class, detalle);
+        assertEquals(detalle, guardado);
+    }
+
+    @Test
     void migracionesAplicadasYRevisionVersionada() {
-        assertEquals("11", jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank DESC LIMIT 1", String.class));
+        assertEquals("12", jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank DESC LIMIT 1", String.class));
         solicitud(-101);
         revisar.revisar(-101L, 9002L, "RECHAZAR");
         assertEquals(1L, jdbc.queryForObject("SELECT version FROM solicitud_aula WHERE id_solicitud=-101", Long.class));

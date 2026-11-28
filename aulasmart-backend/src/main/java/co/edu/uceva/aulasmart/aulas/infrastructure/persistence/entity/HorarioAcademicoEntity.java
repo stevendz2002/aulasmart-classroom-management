@@ -41,7 +41,7 @@ public class HorarioAcademicoEntity {
     @Column(nullable = false)
     private String fuente;
 
-    @Column(name = "detalles")
+    @Column(name = "detalles", columnDefinition = "text")
     private String detalles;
 
     protected HorarioAcademicoEntity() {
