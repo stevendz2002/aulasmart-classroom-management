@@ -1,5 +1,32 @@
 # Despliegue en producción (2026-11-13)
 
+## Incidente de sincronización del 2026-11-27
+
+Producción en Oracle, checkout `540193e`. El backend registró un arranque de
+492 segundos tras el reinicio. Durante el arranque Nginx devolvió 502. Después
+respondieron salud y catálogo, pero una consulta de disponibilidad seguía en
+503. Docker registraba cero reinicios del backend y `OOMKilled=false`.
+
+En las 72 horas consultadas fallaron 288 ciclos de EVENTOS. PostgreSQL
+registró un desbordamiento de `varchar(200)` al insertar en
+`horario_academico`. Se amplió `detalles` a `text` directamente en producción
+el 27 de noviembre a las 21:28 (Colombia), con transacción y tiempo de espera
+de bloqueo de dos segundos. La aplicación siguió en línea.
+
+El cambio equivalente para instalaciones y próximos despliegues queda en
+`V12__ampliar_detalles_horario.sql`, en el commit `7db93d8` de
+`fix/pages-custom-domain`. La intervención directa
+no registra una versión en Flyway. Al desplegar el backend que incluya V12,
+Flyway podrá ejecutar la ampliación sobre la columna que ya es de tipo texto.
+Se validaron las migraciones con PostgreSQL 17 descartable, una descripción
+de 600 caracteres y `mvnw.cmd -o verify` (153 casos aprobados y uno opcional
+omitido).
+
+El ciclo automático de las 21:30 (Colombia) terminó con AULAS y EVENTOS
+exitosos: 107 aulas y 1.637 eventos. El detalle más largo almacenado tenía
+213 caracteres. La misma consulta pública del 28 de noviembre de 09:00 a
+10:00 pasó de 503 a 200 y devolvió 63 aulas. Salud respondió `UP`.
+
 Registro del despliegue de AulaSmart en la instancia Ubuntu de Oracle Cloud.
 Separación de hechos verificados, decisiones y trabajo pendiente. Nada de este
 documento sustituye la verificación con el código vigente.
